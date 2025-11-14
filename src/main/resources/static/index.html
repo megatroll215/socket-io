@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Socket io client</title>
+    <script src="https://cdn.socket.io/4.4.1/socket.io.min.js"></script>
+    <style>
+        #notification {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background-color: gray;
+            display: inline-block;
+            margin-right: 10px;
+            cursor: pointer;
+        }
+
+        #notification.highlight {
+            background-color: red;
+        }
+
+        #notificationPopup {
+            display: none;
+            position: absolute;
+            background-color: #f9f9f9;
+            border: 1px solid #ddd;
+            padding: 10px;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            z-index: 100;
+            max-width: 250px;
+        }
+    </style>
+</head>
+<body>
+<span id="notification"></span>
+<div id="notificationPopup"></div>
+<span>Messages</span>
+<div id="messages"></div>
+
+<script>
+    const socket = io('http://localhost:8080/mynamespace');
+    const notificationIcon = document.getElementById('notification');
+    const notificationPopup = document.getElementById('notificationPopup');
+
+    let latestMessages = [];
+
+    const highlightNotification = (message) => {
+        notificationIcon.classList.add('highlight');
+        latestMessages.push(message);
+    };
+
+    const clearNotification = () => {
+        notificationIcon.classList.remove('highlight');
+
+        if (latestMessages.length > 0) {
+            notificationPopup.innerHTML = '';
+
+            const title = document.createElement('h4');
+            title.textContent = 'Tin nhắn mới từ:';
+            notificationPopup.appendChild(title);
+
+            latestMessages.forEach(msg => {
+                const senderInfo = document.createElement('p');
+                if (msg.type === 'private') {
+                    senderInfo.textContent = `${msg.author} (tin nhắn riêng tư)`;
+                } else if (msg.type === 'group') {
+                    senderInfo.textContent = `${msg.author} (tin nhắn nhóm)`;
+                } else {
+                    senderInfo.textContent = msg.author;
+                }
+                notificationPopup.appendChild(senderInfo);
+            });
+
+            notificationPopup.style.display = 'block';
+
+            const iconRect = notificationIcon.getBoundingClientRect();
+            notificationPopup.style.top = (iconRect.bottom + 5) + 'px';
+            notificationPopup.style.left = iconRect.left + 'px';
+
+            latestMessages = [];
+
+            setTimeout(() => {
+                notificationPopup.style.display = 'none';
+            }, 3000);
+        }
+    };
+
+    socket.on('hello', (arg) => {
+        highlightNotification({
+            author: arg.author,
+            msg: arg.msg,
+            type: 'normal'
+        });
+        console.log('Message from server:', arg);
+        const messagesDiv = document.getElementById('messages');
+        const messageElement = document.createElement('p');
+        messageElement.textContent = `${arg.author}: ${arg.msg}`;
+        messagesDiv.appendChild(messageElement);
+    });
+
+    socket.on('disconnect', () => {
+        console.log('disconnect', socket.id);
+    });
+
+    socket.on('private_message', (arg) => {
+        highlightNotification({
+            author: arg.author,
+            msg: arg.msg,
+            type: 'private'
+        });
+        const messagesDiv = document.getElementById('messages');
+        const messageElement = document.createElement('p');
+        messageElement.textContent = `Private from ${arg.author}: ${arg.msg}`;
+        messagesDiv.appendChild(messageElement);
+    });
+
+    socket.on('group_message', (arg) => {
+        highlightNotification({
+            author: arg.author,
+            msg: arg.msg,
+            type: 'group'
+        });
+        const messagesDiv = document.getElementById('messages');
+        const messageElement = document.createElement('p');
+        messageElement.textContent = `Group (${arg.group}): ${arg.author}: ${arg.msg}`;
+        messagesDiv.appendChild(messageElement);
+    });
+
+    // Gửi tin nhắn riêng tư
+    const sendPrivateMessage = () => {
+        const recipientId = document.getElementById('recipient').value;
+        const txt = document.getElementById('input').value;
+        socket.emit('private_message', {
+            recipientId: recipientId,
+            msg: txt
+        });
+    };
+
+    // Gửi tin nhắn nhóm
+    const sendGroupMessage = () => {
+        const groupName = document.getElementById('group').value;
+        const txt = document.getElementById('input').value;
+        socket.emit('group_message', {
+            group: groupName,
+            msg: txt
+        });
+    };
+
+    // Tham gia nhóm
+    const joinGroup = () => {
+        const groupName = document.getElementById('group').value;
+        const memberId = document.getElementById('memberId').value;
+        socket.emit('join_group', {
+            group: groupName,
+            members: [memberId]
+        });
+        console.log(`Request to join group: ${groupName} with member: ${memberId}`);
+    };
+
+    const submit = () => {
+        const txt = document.getElementById('input').value;
+        socket.emit('message', {
+            author: 'client',
+            msg: txt
+        });
+    };
+
+    notificationIcon.addEventListener('click', clearNotification);
+
+    document.addEventListener('click', (event) => {
+        if (!notificationIcon.contains(event.target) && !notificationPopup.contains(event.target)) {
+            notificationPopup.style.display = 'none';
+        }
+    });
+
+</script>
+
+<input id="recipient" type="text" placeholder="Recipient ID"/>
+<input id="group" type="text" placeholder="Group Name"/>
+<input id="memberId" type="text" placeholder="Your Member ID"/>
+<input id="input" type="text" placeholder="Message"/>
+<button onclick="sendPrivateMessage()">Send Private Message</button>
+<button onclick="sendGroupMessage()">Send Group Message</button>
+<button onclick="joinGroup()">Join Group</button>
+<button onclick="submit()">Send Message</button>
+
+</body>
+</html>
