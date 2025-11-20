@@ -1,5 +1,7 @@
 package com.mobi.demo.config.socketio;
 
+import com.mobi.demo.dto.GroupMessageVo;
+import com.mobi.demo.dto.MessageVo;
 import com.mobi.demo.util.JsonUtils;
 import io.socket.engineio.server.EngineIoServer;
 import io.socket.engineio.server.EngineIoServerOptions;
@@ -112,18 +114,6 @@ public class BeanConfig {
         });
 
         return socketIoServer;
-    }
-
-    record MessageVo(
-            String author,
-            String msg) {
-
-    }
-
-    record GroupMessageVo(
-            String group,
-            String author,
-            String msg) {
     }
 
 }
