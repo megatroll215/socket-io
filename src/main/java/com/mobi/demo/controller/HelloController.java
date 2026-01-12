@@ -1,5 +1,6 @@
 package com.mobi.demo.controller;
 
+import com.mobi.demo.dto.BaseNumber;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -10,11 +11,7 @@ public class HelloController {
     @GetMapping
     public String hello()
     {
-        return "Hello World";
-    }
-
-    public static void main(String[] args) {
-
+        return new BaseNumber(5.4321).toString();
     }
 }
 
