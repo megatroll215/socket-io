@@ -9,7 +9,7 @@ import java.util.Locale;
 public class GetUser {
     public static void main(String[] args) {
         NumberFormat numberFormat = NumberFormat.getCompactNumberInstance(Locale.forLanguageTag("vi-VN"),NumberFormat.Style.LONG);
-        User u = new User("Tuan",31, numberFormat.format(300000000));
+        User u = new User(1,"TUAN");
         System.out.println(new Gson().toJson(u));
     }
 }

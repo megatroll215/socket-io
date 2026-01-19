@@ -1,4 +1,15 @@
 package com.mobi.demo.dto;
 
-public record User(String name, int age, String salary) {
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+@AllArgsConstructor
+@NoArgsConstructor
+@Setter
+@Getter
+public class User {
+    private Integer Id;
+    private String Name;
 }
